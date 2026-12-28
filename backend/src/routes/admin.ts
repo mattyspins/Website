@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { AdminController } from '@/controllers/AdminController';
 import { authMiddleware, adminMiddleware } from '@/middleware/auth';
 import rateLimit from '@/config/rateLimit';
+import { ticketAdminRoutes } from '@/services/tickets/adminRoutes';
 
 const router = Router();
 
@@ -31,6 +32,7 @@ const criticalActionLimiter = rateLimit({
 });
 
 router.use(adminLimiter);
+router.use("/support-tickets", ticketAdminRoutes);
 
 // Dashboard
 router.get('/dashboard/stats', AdminController.getDashboardStats);

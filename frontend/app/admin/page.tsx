@@ -37,6 +37,7 @@ const STREAM_GAMES = [
 ];
 
 const QUICK_ACCESS = [
+  { href: "/admin/support-tickets", icon: <Ticket className="w-5 h-5 text-blue-400" />, bg: "bg-blue-500/10", title: "Support Tickets", desc: "Private ticket records and review history" },
   { href: "/admin/leaderboards", icon: <Trophy className="w-5 h-5 text-gold-400" />, bg: "bg-gold-500/10", title: "Leaderboards", desc: "Set the weekly & monthly race dates, prize splits, and resync wagers" },
   { href: "/admin/raffle", icon: <Ticket className="w-5 h-5 text-purple-400" />, bg: "bg-purple-500/10", title: "Raffles", desc: "Create raffles, manage tickets, draw winners" },
   { href: "/admin/weekly-raffle", icon: <Gift className="w-5 h-5 text-violet-400" />, bg: "bg-violet-500/10", title: "Weekly Raffle", desc: "Configure eligibility, preview entrants, draw the weekly winner" },
