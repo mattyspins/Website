@@ -60,6 +60,7 @@ export interface EnvConfig {
 }
 
 const envSchema = Joi.object({
+APP_ENV: Joi.string().valid('production', 'staging').default('production'),
   NODE_ENV: Joi.string()
     .valid('development', 'production', 'test')
     .default('development'),
@@ -76,9 +77,9 @@ const envSchema = Joi.object({
   JWT_REFRESH_EXPIRES_IN: Joi.string().default('7d'),
 
   // Discord
-  DISCORD_CLIENT_ID: Joi.string().required(),
-  DISCORD_CLIENT_SECRET: Joi.string().required(),
-  DISCORD_REDIRECT_URI: Joi.string().uri().required(),
+  DISCORD_CLIENT_ID: Joi.string().when('APP_ENV', { is: 'staging', then: Joi.optional(), otherwise: Joi.required() }),
+DISCORD_CLIENT_SECRET: Joi.string().when('APP_ENV', { is: 'staging', then: Joi.optional(), otherwise: Joi.required() }),
+DISCORD_REDIRECT_URI: Joi.string().uri().when('APP_ENV', { is: 'staging', then: Joi.optional(), otherwise: Joi.required() }),
   DISCORD_BOT_TOKEN: Joi.string().optional().allow(''),
   DISCORD_GUILD_ID: Joi.string().optional().allow(''),
   DISCORD_VIP_ROLE_ID: Joi.string().optional().allow(''),
@@ -87,9 +88,9 @@ const envSchema = Joi.object({
   // Kick OAuth
   KICK_API_BASE_URL: Joi.string().uri().default('https://kick.com/api/v2'),
   KICK_OAUTH_BASE_URL: Joi.string().uri().default('https://kick.com/oauth2'),
-  KICK_CLIENT_ID: Joi.string().required(),
-  KICK_CLIENT_SECRET: Joi.string().required(),
-  KICK_REDIRECT_URI: Joi.string().uri().required(),
+  KICK_CLIENT_ID: Joi.string().when('APP_ENV', { is: 'staging', then: Joi.optional(), otherwise: Joi.required() }),
+KICK_CLIENT_SECRET: Joi.string().when('APP_ENV', { is: 'staging', then: Joi.optional(), otherwise: Joi.required() }),
+KICK_REDIRECT_URI: Joi.string().uri().when('APP_ENV', { is: 'staging', then: Joi.optional(), otherwise: Joi.required() }),
   KICK_CHANNEL_NAME: Joi.string().default('mattyspins'),
 
   // Encryption

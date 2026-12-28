@@ -352,14 +352,22 @@ server.listen(PORT, HOST, () => {
   logger.info(`🌍 Environment PORT: ${process.env.PORT}`);
 
   // Start background jobs
+if (process.env.ENABLE_RAZED_SYNC === 'true') {
   RazedWagerSyncJob.start();
-  logger.info('✅ Background jobs started');
+  logger.info('Razed background jobs started');
+} else {
+  logger.info('Razed sync disabled');
+}
 
-  // Start Kick chat listener (verification + chat points + !join)
+// Start Kick chat listener
+if (process.env.ENABLE_KICK_CHAT === 'true') {
   KickChatService.setIO(io);
   KickChatService.start().catch((err) =>
     logger.error('KickChatService failed to start', { error: (err as Error).message })
   );
+} else {
+  logger.info('Kick chat listener disabled');
+}
 });
 
 export { app, server, io };
