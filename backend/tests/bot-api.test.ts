@@ -3,8 +3,11 @@ import { Server } from 'http';
 
 jest.mock('@/config/database', () => ({
   prisma: {
-    user: {
+        user: {
       findUnique: jest.fn()
+    },
+    razedDailyWager: {
+      findMany: jest.fn()
     }
   }
 }));
@@ -149,5 +152,158 @@ test('Missing casino username detected', async () => {
     success: true,
     accountFound: true,
     casinoUsernamePresent: false
+  });
+});
+
+describe('Wagering API', () => {
+  const wagers = prisma.razedDailyWager.findMany as jest.Mock;
+
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: [
+      'nextTick', 'setImmediate', 'clearImmediate',
+      'setTimeout', 'clearTimeout',
+      'setInterval', 'clearInterval', 'performance'
+    ] });
+    jest.setSystemTime(new Date('2027-01-03T12:00:00Z'));
+
+    wagers.mockReset();
+    lookup.mockResolvedValue({
+      id: 'dummy-user',
+      rainbetUsername: 'dummy-player'
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  function request(id = discordId, token = key) {
+    return fetch(base + '/wagering', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ discordId: id })
+    });
+  }
+
+  function row(date: string, amount: number,
+    updatedAt = '2027-01-03T11:55:00Z') {
+    return {
+      date: new Date(date + 'T00:00:00Z'),
+      amount,
+      updatedAt: new Date(updatedAt)
+    };
+  }
+
+  test('Unauthorized wagering request rejected', async () => {
+    const res = await request(discordId, 'wrong-key');
+    expect(res.status).toBe(401);
+    expect(lookup).not.toHaveBeenCalled();
+    expect(wagers).not.toHaveBeenCalled();
+  });
+
+  test('Invalid Discord ID rejected', async () => {
+    const res = await request('invalid');
+    expect(res.status).toBe(400);
+    expect(wagers).not.toHaveBeenCalled();
+  });
+
+  test('Unknown website account handled', async () => {
+    lookup.mockResolvedValue(null);
+    const res = await request();
+    const data = await res.json() as any;
+    expect(res.status).toBe(200);
+    expect(data.accountFound).toBe(false);
+    expect(data.requiresManualReview).toBe(true);
+    expect(wagers).not.toHaveBeenCalled();
+  });
+
+  test('Unlinked casino account handled', async () => {
+    lookup.mockResolvedValue({
+      id: 'dummy-user',
+      rainbetUsername: null
+    });
+
+    const res = await request();
+    const data = await res.json() as any;
+    expect(data.accountFound).toBe(true);
+    expect(data.casinoUsernamePresent).toBe(false);
+    expect(wagers).not.toHaveBeenCalled();
+  });
+
+  test('Correct totals across month and year boundary', async () => {
+    wagers.mockResolvedValue([
+      row('2026-12-01', 500),
+      row('2026-12-28', 100),
+      row('2026-12-31', 200),
+      row('2027-01-01', 300),
+      row('2027-01-02', 400),
+      row('2027-01-03', 50.25)
+    ]);
+
+    const res = await request();
+    const data = await res.json() as any;
+
+    expect(res.status).toBe(200);
+    expect(data.lastSevenDays.wageredCents).toBe(105025);
+    expect(data.currentMonth.wageredCents).toBe(75025);
+    expect(data.previousMonth.wageredCents).toBe(80000);
+    expect(data.lastSevenDays.missingDays).toBe(2);
+    expect(data.potentiallyStale).toBe(false);
+    expect(data.verified).toBe(false);
+    expect(data.requiresManualReview).toBe(true);
+
+    expect(wagers).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 'dummy-user',
+          date: {
+            gte: new Date('2026-12-01T00:00:00Z'),
+            lt: new Date('2027-01-04T00:00:00Z')
+          }
+        }
+      })
+    );
+  });
+
+  test('Missing records are not treated as zero', async () => {
+    wagers.mockResolvedValue([]);
+
+    const res = await request();
+    const data = await res.json() as any;
+
+    expect(data.lastSevenDays.wageredCents).toBeNull();
+    expect(data.currentMonth.wageredCents).toBeNull();
+    expect(data.previousMonth.wageredCents).toBeNull();
+    expect(data.lastSevenDays.missingDays).toBe(7);
+    expect(data.potentiallyStale).toBe(true);
+  });
+
+  test('Recorded zero is distinguished from missing data', async () => {
+    wagers.mockResolvedValue([
+      row('2027-01-03', 0)
+    ]);
+
+    const res = await request();
+    const data = await res.json() as any;
+
+    expect(data.currentMonth.wageredCents).toBe(0);
+    expect(data.currentMonth.recordedDays).toBe(1);
+    expect(data.currentMonth.missingDays).toBe(2);
+    expect(data.requiresManualReview).toBe(true);
+  });
+
+  test('Outdated wagering data flagged', async () => {
+    wagers.mockResolvedValue([
+      row('2027-01-03', 100, '2027-01-03T11:30:00Z')
+    ]);
+
+    const res = await request();
+    const data = await res.json() as any;
+
+    expect(data.potentiallyStale).toBe(true);
+    expect(data.requiresManualReview).toBe(true);
   });
 });
