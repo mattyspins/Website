@@ -1,8 +1,12 @@
 /** @type {import('next').NextConfig} */
+
+const stagingBackend =
+  "http://discerning-healing.railway.internal:3001";
+
+const stagingDomain = process.env.RAILWAY_PUBLIC_DOMAIN;
+
 const nextConfig = {
   images: {
-    // remotePatterns replaces the deprecated `domains` key and is stricter:
-    // it pins protocol + path, so a compromised host can't serve from any path.
     remotePatterns: [
       { protocol: "https", hostname: "cdn.discordapp.com", pathname: "/**" },
       { protocol: "https", hostname: "kick.com", pathname: "/**" },
@@ -10,21 +14,32 @@ const nextConfig = {
     ],
     formats: ["image/avif", "image/webp"],
   },
-  // Vercel manages output format — standalone is for self-hosting only
-  //
-  // Both suppressions below were previously `true`, which let type errors and
-  // lint violations ship to production silently. The tree is clean, so the
-  // build now fails on regressions instead of hiding them.
+
   typescript: {
     ignoreBuildErrors: false,
   },
+
   eslint: {
     ignoreDuringBuilds: false,
   },
+
   env: {
-    NEXT_PUBLIC_API_URL:
-      process.env.NEXT_PUBLIC_API_URL ||
-      "https://website-production-ece1.up.railway.app",
+    NEXT_PUBLIC_API_URL: stagingDomain
+      ? `https://${stagingDomain}`
+      : "https://staging-not-configured.invalid",
+  },
+
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${stagingBackend}/api/:path*`,
+      },
+      {
+        source: "/socket.io/:path*",
+        destination: `${stagingBackend}/socket.io/:path*`,
+      },
+    ];
   },
 };
 

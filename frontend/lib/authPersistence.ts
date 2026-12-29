@@ -4,7 +4,7 @@
  */
 import { API_ENDPOINTS } from "./api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://website-production-ece1.up.railway.app";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://staging-not-configured.invalid";
 
 const ACCESS_TOKEN_KEY = "access_token";
 const REFRESH_TOKEN_KEY = "refresh_token";
