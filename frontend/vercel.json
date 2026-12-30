@@ -6,5 +6,11 @@
     "env": {
       "NEXT_PUBLIC_API_URL": "https://website-production-ece1.up.railway.app"
     }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "release/discord-readonly": false,
+      "validation/discord-readonly": false
+    }
   }
 }

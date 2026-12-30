@@ -1,0 +1,16 @@
+**
+!backend/
+!backend/**
+!frontend/
+!frontend/**
+!.github/
+!.github/validation/
+!.github/validation/**
+**/.env*
+**/.npmrc
+**/node_modules
+**/.next
+**/dist
+**/.git
+**/*.pem
+**/*.key

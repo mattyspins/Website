@@ -1,0 +1,19 @@
+name: Isolated Website validation
+on:
+  push:
+    branches: [validation/discord-readonly]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build image
+        run: docker build -f .github/validation/Dockerfile -t website-check .
+      - name: Validate using loopback only
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges website-check
