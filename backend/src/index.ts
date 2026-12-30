@@ -177,6 +177,7 @@ import slotWorldCupRoutes from '@/routes/slotWorldCup';
 import { setSlotWorldCupIO } from '@/controllers/SlotWorldCupController';
 import liftRoutes from '@/routes/lift';
 import { setLiftIO } from '@/controllers/LiftController';
+import { ticketBotRoutes } from '@/services/tickets/botRoutes';
 
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
@@ -184,6 +185,7 @@ app.use('/api/moderator', moderatorRoutes);
 app.use('/api/schedule', scheduleRoutes);
 app.use('/api/guess-the-balance', guessTheBalanceRoutes);
 app.use('/api/store', storeRoutes);
+app.use('/api/discord-bot', ticketBotRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/milestones', milestoneRoutes);
 app.use('/api/stream-events', streamEventRoutes);
